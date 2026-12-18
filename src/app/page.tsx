@@ -5,6 +5,7 @@ import { Faq } from "@/components/sections/Faq";
 import { FinalCta } from "@/components/sections/FinalCta";
 import { Footer } from "@/components/sections/Footer";
 import { Hero } from "@/components/sections/Hero";
+import { MeetFounder } from "@/components/sections/MeetFounder";
 import { Nav } from "@/components/sections/Nav";
 import { Process } from "@/components/sections/Process";
 import { WhatsInside } from "@/components/sections/WhatsInside";
@@ -39,6 +40,7 @@ export default function Home() {
           <Process />
           <WhyChoose />
           <About />
+          <MeetFounder />
           <Faq />
           <FinalCta />
         </main>

@@ -22,19 +22,21 @@ const METHODS = [
 ] as const;
 type Method = (typeof METHODS)[number]["id"];
 
-type RazorpayResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
-type RazorpayInstance = { open: () => void; on: (e: string, cb: () => void) => void };
+type CashfreeCheckoutResult = { error?: { message?: string }; redirect?: boolean; paymentDetails?: unknown };
+type CashfreeInstance = {
+  checkout: (opts: { paymentSessionId: string; redirectTarget?: "_self" | "_blank" | "_modal" }) => Promise<CashfreeCheckoutResult>;
+};
 declare global {
   interface Window {
-    Razorpay?: new (opts: Record<string, unknown>) => RazorpayInstance;
+    Cashfree?: (opts: { mode: "sandbox" | "production" }) => CashfreeInstance;
   }
 }
 
-function loadRazorpay() {
+function loadCashfree() {
   return new Promise<boolean>((resolve) => {
-    if (window.Razorpay) return resolve(true);
+    if (window.Cashfree) return resolve(true);
     const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
     s.onload = () => resolve(true);
     s.onerror = () => resolve(false);
     document.body.appendChild(s);
@@ -109,36 +111,22 @@ export function CheckoutForm() {
     }
 
     setStatus("paying");
-    if (!(await loadRazorpay()) || !window.Razorpay) {
+    if (!(await loadCashfree()) || !window.Cashfree) {
       setStatus("idle");
-      setFormError("Could not load the payment window. Check your connection and try again.");
+      setFormError("Could not load the payment gateway. Check your connection and try again.");
       return;
     }
-    const rzp = new window.Razorpay({
-      key: data.razorpay.key,
-      order_id: data.razorpay.orderId,
-      amount: data.razorpay.amount,
-      currency: data.razorpay.currency,
-      name: "Briva",
-      description: PRODUCT.name,
-      prefill: { ...data.prefill, method },
-      theme: { color: "#F6C31C" },
-      handler: async (resp: RazorpayResponse) => {
-        const v = await fetch(`/api/orders/${data.orderId}/verify`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(resp),
-        }).catch(() => null);
-        router.push(`/order/${data.orderId}${v?.ok ? "" : "?verify=pending"}`);
-        clear();
-      },
-      modal: { ondismiss: () => setStatus("idle") },
+
+    const cashfree = window.Cashfree({ mode: data.cashfree.mode });
+    const result = await cashfree.checkout({
+      paymentSessionId: data.cashfree.paymentSessionId,
+      redirectTarget: "_self",
     });
-    rzp.on("payment.failed", () => {
+
+    if (result?.error) {
       setStatus("idle");
-      setFormError("Payment failed. You have not been charged – please try again.");
-    });
-    rzp.open();
+      setFormError(result.error.message || "Could not start payment. Please try again.");
+    }
   }
 
   if (!ready) return <div className="h-96" />;
@@ -288,7 +276,7 @@ export function CheckoutForm() {
 
         <button type="submit" disabled={busy} className="btn-dark mt-8 w-full py-4 text-base">
           {busy ? <Loader2 className="size-5 animate-spin" /> : null}
-          {status === "paying" ? "Opening payment…" : `Pay ${formatINR(totals.total)} securely`}
+          {status === "paying" ? "Redirecting to payment…" : `Pay ${formatINR(totals.total)} securely`}
         </button>
         <p className="mt-3 flex items-center justify-center gap-2 text-xs text-muted">
           <Lock className="size-3.5" /> Payments are 100% secure and encrypted

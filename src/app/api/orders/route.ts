@@ -1,7 +1,18 @@
 import { NextResponse } from "next/server";
 import { orderRequestSchema } from "@/lib/checkout-schema";
+import { cashfreeEnabled, cashfreeMode, createCashfreeOrder } from "@/lib/cashfree";
 import { createOrder, priceItems, updateOrder } from "@/lib/orders";
-import { createRazorpayOrder, razorpayEnabled } from "@/lib/razorpay";
+
+function resolveOrigin(req: Request) {
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+  if (envUrl) return envUrl;
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  if (host) {
+    const proto = req.headers.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+    return `${proto}://${host}`;
+  }
+  return new URL(req.url).origin;
+}
 
 export async function POST(req: Request) {
   let body: unknown;
@@ -24,34 +35,43 @@ export async function POST(req: Request) {
   const priced = priceItems(items);
   if (priced.total <= 0) return NextResponse.json({ error: "Your cart is empty" }, { status: 422 });
 
-  const useRazorpay = razorpayEnabled();
+  const useCashfree = cashfreeEnabled();
   const order = await createOrder({
     customer,
     items: priced.items,
     subtotal: priced.subtotal,
     delivery: priced.delivery,
     total: priced.total,
-    paymentMode: useRazorpay ? "razorpay" : "test",
+    paymentMode: useCashfree ? "cashfree" : "test",
   });
 
-  if (!useRazorpay) {
+  if (!useCashfree) {
     // Test mode: no payment keys configured yet, so the order is accepted straight away.
     await updateOrder(order.id, { status: "paid" });
     return NextResponse.json({ orderId: order.id, testMode: true });
   }
 
   try {
-    const rzp = await createRazorpayOrder(priced.total, order.orderNumber);
-    await updateOrder(order.id, { razorpayOrderId: rzp.id });
+    const cf = await createCashfreeOrder({
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      amountRupees: priced.total,
+      customer,
+      origin: resolveOrigin(req),
+    });
+
+    await updateOrder(order.id, {
+      cashfreeOrderId: cf.order_id,
+      paymentSessionId: cf.payment_session_id,
+    });
+
     return NextResponse.json({
       orderId: order.id,
-      razorpay: {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        orderId: rzp.id,
-        amount: rzp.amount,
-        currency: rzp.currency,
+      cashfree: {
+        mode: cashfreeMode(),
+        paymentSessionId: cf.payment_session_id,
+        orderId: cf.order_id,
       },
-      prefill: { name: customer.name, contact: `+91${customer.phone}`, email: customer.email || undefined },
     });
   } catch (err) {
     console.error(err);

@@ -17,9 +17,10 @@ export type Order = {
   subtotal: number;
   delivery: number;
   total: number;
-  paymentMode: "razorpay" | "test";
-  razorpayOrderId?: string;
-  razorpayPaymentId?: string;
+  paymentMode: "cashfree" | "test";
+  cashfreeOrderId?: string;
+  cashfreePaymentId?: string;
+  paymentSessionId?: string;
 };
 
 /** What the confirmation page is allowed to see. */
@@ -72,8 +73,8 @@ export async function getOrder(id: string) {
   return store.get(id) ?? null;
 }
 
-export async function findByRazorpayOrderId(razorpayOrderId: string) {
-  for (const o of store.values()) if (o.razorpayOrderId === razorpayOrderId) return o;
+export async function findByCashfreeOrderId(cashfreeOrderId: string) {
+  for (const o of store.values()) if (o.cashfreeOrderId === cashfreeOrderId) return o;
   return null;
 }
 
