@@ -9,7 +9,6 @@ import { MeetFounder } from "@/components/sections/MeetFounder";
 import { Nav } from "@/components/sections/Nav";
 import { Process } from "@/components/sections/Process";
 import { WhatsInside } from "@/components/sections/WhatsInside";
-import { WhyChoose } from "@/components/sections/WhyChoose";
 import { PACKS, PRODUCT } from "@/lib/pricing";
 
 const productJsonLd = {
@@ -38,7 +37,6 @@ export default function Home() {
           <BuyBox />
           <WhatsInside />
           <Process />
-          <WhyChoose />
           <About />
           <MeetFounder />
           <Faq />

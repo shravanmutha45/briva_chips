@@ -18,7 +18,7 @@ export function Hero() {
         </svg>
 
         <div className="relative grid items-center gap-10 px-6 pt-12 pb-24 md:grid-cols-[1.5fr_1fr] md:px-14 md:pt-16 md:pb-28">
-          <div>
+          <div className="min-w-0">
             <span className="inline-flex rounded-full bg-white px-4 py-1.5 text-[13px] font-medium tracking-wide">
               Real Fruit. Elevated.
             </span>
@@ -34,17 +34,17 @@ export function Hero() {
               <a href="#shop" className="btn-dark shrink-0 px-8 py-4 text-base">
                 Buy now <ArrowRight className="size-4" />
               </a>
-              <p className="font-display text-base font-bold text-charcoal sm:text-lg md:text-xl">
-                <span className="whitespace-nowrap">No added sugar</span>
-                <span className="mx-2 text-charcoal/40">•</span>
-                <span className="whitespace-nowrap">No preservatives</span>
-                <span className="mx-2 text-charcoal/40">•</span>
-                <span className="whitespace-nowrap">Zero trans fat</span>
+              <p className="font-display text-base leading-relaxed font-bold text-charcoal sm:text-lg md:text-xl">
+                <span className="inline-block">No added sugar</span>{" "}
+                <span aria-hidden className="mx-1 text-charcoal/40">•</span>{" "}
+                <span className="inline-block">No preservatives</span>{" "}
+                <span aria-hidden className="mx-1 text-charcoal/40">•</span>{" "}
+                <span className="inline-block">Zero trans fat</span>
               </p>
             </div>
           </div>
 
-          <div className="relative z-10 mx-auto w-full max-w-[400px]">
+          <div className="relative z-10 mx-auto w-full min-w-0 max-w-[400px]">
             <div className="overflow-hidden rounded-[28px] bg-white shadow-high">
               <Image
                 src="/images/hero-pouch.jpg"
